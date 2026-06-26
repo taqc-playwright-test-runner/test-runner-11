@@ -12,8 +12,7 @@ test.describe('Coffee Cart', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('https://seleniumbase.io/coffee/');
   });
-
-  test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}) => {
+test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}) => {
     const drinksList = page.locator('li').filter({
       has: page.locator('.cup-body')
     });
@@ -25,9 +24,11 @@ test.describe('Coffee Cart', () => {
     await expect(checkoutButton).toBeVisible();
     await expect(checkoutButton).toContainText('Total: $0.00');
   });
+  
 
   test('Adding two different drinks updates the header cart counter and Total', async ({page}) => {
-    const checkoutButton = page.locator('[data-test="checkout"]');
+  const checkoutButton = page.locator('[data-test="checkout"]');
+  const cartLink = page.getByRole('link', { name: /cart/i });
 
   const parsePrice = (text: string) =>
     Number(text.replace(/[^0-9.]/g, ''));
@@ -35,27 +36,30 @@ test.describe('Coffee Cart', () => {
   const formatPrice = (n: number) =>
     `$${n.toFixed(2)}`;
 
-  const coffee = (name: string) =>
-    page.locator(`.cup-body[aria-label="${name}"]`);
+  const menuItem = (name: string) =>
+    page.locator('li').filter({
+      has: page.locator(`.cup-body[aria-label="${name}"]`)
+    });
 
-  const getPrice = async (name: string) =>
-    await coffee(name).locator('small').textContent();
+  const cup = (name: string) =>
+    menuItem(name).locator('.cup-body');
 
-  const addCoffee = async (name: string) => {
-    await coffee(name).click();
+  const getPrice = async (name: string) => {
+    const priceText = await menuItem(name).locator('small').innerText();
+    return parsePrice(priceText);
   };
 
-  const espresso = await getPrice('Espresso');
-  const americano = await getPrice('Americano');
+  const espressoPrice = await getPrice('Espresso');
+  const americanoPrice = await getPrice('Americano');
 
-  const expectedTotal = formatPrice(
-    parsePrice(espresso!) + parsePrice(americano!)
-  );
+  const expectedTotal = formatPrice(espressoPrice + americanoPrice);
 
-  await addCoffee('Espresso');
-  await addCoffee('Americano');
+  await cup('Espresso').click();
+  await cup('Americano').click();
 
+  await expect(cartLink).toContainText('(2)');
   await expect(checkoutButton).toContainText(expectedTotal);
+});
 });
 
   test('Cart page lists exactly the added items', async () => {
@@ -120,5 +124,5 @@ test.describe('Coffee Cart', () => {
       test.skip(true, 'TODO (bonus): implement the real assertions for this scenario');
     });
   });
-});
+
 
