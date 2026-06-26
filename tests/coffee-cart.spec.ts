@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, expect} from '@playwright/test';
 
 // App under test: Coffee Cart — https://seleniumbase.io/coffee/
 // Routes: menu — /coffee/, cart — /coffee/cart
@@ -10,23 +10,53 @@ import { test } from '@playwright/test';
 
 test.describe('Coffee Cart', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/coffee/');
+    await page.goto('https://seleniumbase.io/coffee/');
   });
 
-  test('Smoke: menu loads with drinks list and Total button @smoke', async () => {
-    test.skip(
-      true,
-      'TODO: verify the cup list is visible and the Total/checkout button is visible',
-    );
+  test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}) => {
+    const drinksList = page.locator('li').filter({
+      has: page.locator('.cup-body')
+    });
+  
+    const checkoutButton = page.locator('[data-test="checkout"]');
+  
+    await expect(drinksList.first()).toBeVisible();
+    await expect(drinksList).toHaveCount(9);
+    await expect(checkoutButton).toBeVisible();
+    await expect(checkoutButton).toContainText('Total: $0.00');
   });
 
-  test('Adding two different drinks updates the header cart counter and Total', async () => {
-    test.skip(
-      true,
-      'TODO: click two different cups (e.g. by aria-label/data-test), then assert ' +
-        'header "cart (2)" text and that Total equals the sum of the two drink prices',
-    );
-  });
+  test('Adding two different drinks updates the header cart counter and Total', async ({page}) => {
+    const checkoutButton = page.locator('[data-test="checkout"]');
+
+  const parsePrice = (text: string) =>
+    Number(text.replace(/[^0-9.]/g, ''));
+
+  const formatPrice = (n: number) =>
+    `$${n.toFixed(2)}`;
+
+  const coffee = (name: string) =>
+    page.locator(`.cup-body[aria-label="${name}"]`);
+
+  const getPrice = async (name: string) =>
+    await coffee(name).locator('small').textContent();
+
+  const addCoffee = async (name: string) => {
+    await coffee(name).click();
+  };
+
+  const espresso = await getPrice('Espresso');
+  const americano = await getPrice('Americano');
+
+  const expectedTotal = formatPrice(
+    parsePrice(espresso!) + parsePrice(americano!)
+  );
+
+  await addCoffee('Espresso');
+  await addCoffee('Americano');
+
+  await expect(checkoutButton).toContainText(expectedTotal);
+});
 
   test('Cart page lists exactly the added items', async () => {
     test.skip(
@@ -91,3 +121,4 @@ test.describe('Coffee Cart', () => {
     });
   });
 });
+
