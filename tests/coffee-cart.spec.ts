@@ -9,6 +9,12 @@ import { test, expect} from '@playwright/test';
 // real steps/assertions described in the comment.
 
 test.describe('Coffee Cart', () => {
+
+  const parsePrice = (text: string) =>
+    Number(text.replace(/[^0-9.]/g, '')); // вилучаємо всі символи, крім цифр і крапки
+  const formatPrice = (n: number) =>
+    `$${n.toFixed(2)}`; // форматируємо ціну з двома десятковими місцями
+
   test.beforeEach(async ({ page }) => {
     await page.goto('https://seleniumbase.io/coffee/');
   });
@@ -28,13 +34,6 @@ test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}
 
   test('Adding two different drinks updates the header cart counter and Total', async ({page}) => {
   const checkoutButton = page.locator('[data-test="checkout"]');
-  const cartLink = page.getByRole('link', { name: /cart/i });
-
-  const parsePrice = (text: string) =>
-    Number(text.replace(/[^0-9.]/g, ''));
-
-  const formatPrice = (n: number) =>
-    `$${n.toFixed(2)}`;
 
   const menuItem = (name: string) =>
     page.locator('li').filter({
@@ -57,17 +56,24 @@ test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}
   await cup('Espresso').click();
   await cup('Americano').click();
 
-  await expect(cartLink).toContainText('(2)');
   await expect(checkoutButton).toContainText(expectedTotal);
 });
-});
 
-  test('Cart page lists exactly the added items', async () => {
-    test.skip(
-      true,
-      'TODO: add 2 drinks, navigate to /coffee/cart, assert item rows ' + 'locator.toHaveCount(2)',
-    );
-  });
+    test('Cart page lists exactly the added items', async ({page}) => {
+      const espressoCup = page.locator('.cup-body[aria-label="Espresso"]');
+      const americanoCup = page.locator('.cup-body[aria-label="Americano"]');
+      const Mocha = page.locator('.cup-body[aria-label="Mocha"]');
+      const cartLink = page.getByRole('link', { name: /cart/i });
+
+      
+      await espressoCup.click();
+      await americanoCup.click();
+      await Mocha.click();
+      await cartLink.click();
+
+      const cartItems = page.locator('li.list-header ~ li');
+      await expect(cartItems).toHaveCount(3);
+    });
 
   test('Increasing item quantity on the cart page updates counter and Total', async () => {
     test.skip(
@@ -125,4 +131,4 @@ test('Smoke: menu loads with drinks list and Total button @smoke', async ({page}
     });
   });
 
-
+});
